@@ -77,3 +77,5 @@ curl -s http://127.0.0.1:5002/
 ```bash
 docker compose down
 ```
+
+> Проверено: файл `.env` исключен из Git, а `pre-commit` с `gitleaks v8.22.1` блокирует случайные секреты до коммита.
