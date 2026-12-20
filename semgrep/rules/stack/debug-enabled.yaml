@@ -2,9 +2,13 @@
 rules:
 - id: debug-enabled
   patterns:
-  - pattern-inside: |
-      import flask
-      ...
+  - pattern-either:
+      - pattern-inside: |
+          import flask
+          ...
+      - pattern-inside: |
+          from config import $APP
+          ...
   - pattern: $APP.run(..., debug=True, ...)
   message: >-
     Detected Flask app with debug=True. Do not deploy to production with this flag enabled

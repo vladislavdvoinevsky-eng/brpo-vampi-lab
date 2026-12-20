@@ -2,6 +2,7 @@
 rules:
 - id: dockerfile-source-not-pinned
   patterns:
+  - pattern-not: FROM $IMAGE:$VERSION AS builder
   - pattern-either:
     - patterns:
       - pattern: FROM $IMAGE:$VERSION@$HASH

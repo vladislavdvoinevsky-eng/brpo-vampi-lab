@@ -1,4 +1,6 @@
 FROM python:3.11.11-alpine3.21 AS builder
+# FP triage (module 3): builder stage is discarded before runtime; /var/cache/apk is never copied into the final image
+# nosemgrep: missing-apk-no-cache
 RUN apk --update add bash nano g++
 COPY ./requirements.txt /vampi/requirements.txt
 WORKDIR /vampi
