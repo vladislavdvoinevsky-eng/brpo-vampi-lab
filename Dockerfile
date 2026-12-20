@@ -1,11 +1,11 @@
-FROM python:3.11-alpine as builder
+FROM python:3.11.11-alpine3.21 AS builder
 RUN apk --update add bash nano g++
 COPY ./requirements.txt /vampi/requirements.txt
 WORKDIR /vampi
-RUN pip install -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Build a fresh container, copying across files & compiled parts
-FROM python:3.11-alpine
+FROM python:3.11.11-alpine3.21
 COPY . /vampi
 WORKDIR /vampi
 COPY --from=builder /usr/local/lib /usr/local/lib

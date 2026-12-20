@@ -95,3 +95,8 @@ venv.bak/
 .mypy_cache/
 
 .idea/
+
+# Local secrets and runtime artifacts
+.env
+.env.local
+database/database.db
