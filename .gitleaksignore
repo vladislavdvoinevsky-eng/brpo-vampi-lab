@@ -1,0 +1,8 @@
+# Политика для исторических ротированных/тестовых секретов (модуль 5).
+# Новые коммиты с любыми секретами продолжают блокировать pre-commit и CI.
+# brpo-service-token in config.py:14 (commit c6fd72ab) - rotated/example historical finding
+c6fd72aba911686c5ca54c78f61320dd67c567a2:config.py:brpo-service-token:14
+# flask-hardcoded-secret-key in config.py:13 (commit 37234e0d) - rotated/example historical finding
+37234e0dadc531db8d40a7bf19196e48712adacd:config.py:flask-hardcoded-secret-key:13
+# jwt in openapi_specs/openapi3.yml:193 (commit 37234e0d) - rotated/example historical finding
+37234e0dadc531db8d40a7bf19196e48712adacd:openapi_specs/openapi3.yml:jwt:193

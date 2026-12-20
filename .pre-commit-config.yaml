@@ -1,0 +1,7 @@
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.22.1
+    hooks:
+      - id: gitleaks
+        name: Detect hardcoded secrets with Gitleaks (v8.22.1)
+        args: ["--config=.gitleaks.toml"]

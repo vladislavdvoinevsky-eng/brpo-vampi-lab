@@ -1,0 +1,63 @@
+title = "Gitleaks configuration for BRPO VAmPI lab"
+
+[extend]
+# Обязательно: сохраняем все встроенные правила gitleaks
+useDefault = true
+
+[[rules]]
+id = "brpo-service-token"
+description = "Служебный токен лабораторной работы БРПО формата brpo_<32 hex>"
+regex = '''\bbrpo_[0-9a-fA-F]{32}\b'''
+keywords = ["brpo_"]
+  [rules.allowlist]
+  description = "Игнорировать учебные плейсхолдеры и шаблоны"
+  regexes = [
+    '''brpo_0{32}''',
+    '''brpo_f{32}''',
+    '''brpo_<[a-zA-Z0-9_-]+>''',
+  ]
+  stopwords = ["changeme", "placeholder", "example"]
+
+[[rules]]
+id = "flask-hardcoded-secret-key"
+description = "Захардкоженный Flask / JWT SECRET_KEY в исходном коде"
+regex = '''(?i)(?:app\.config\[['"]SECRET_KEY['"]\]|SECRET_KEY)\s*=\s*['"]([^'"\n]{4,})['"]'''
+secretGroup = 1
+keywords = ["secret_key"]
+  [rules.allowlist]
+  description = "Игнорировать подстановки переменных окружения и шаблонные заглушки"
+  regexes = [
+    '''^\$\{[A-Z0-9_]+\}$''',
+    '''^<[a-zA-Z0-9_-]+>$''',
+    '''(?i)^(changeme|placeholder|replace_me|your[_-]?secret[_-]?key|example)$''',
+  ]
+  stopwords = ["changeme", "placeholder", "example"]
+
+[[rules]]
+id = "db-connection-string-credentials"
+description = "Строка подключения к БД или брокеру с встроенными учетными данными"
+regex = '''(?i)\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|amqp)://[^/\s:@'"]+:([^/\s@'"]+)@[^\s'"]+'''
+secretGroup = 1
+keywords = ["://"]
+  [rules.allowlist]
+  description = "Игнорировать шаблонные пароли и переменные окружения в URI"
+  regexes = [
+    '''^\$\{[A-Z0-9_]+\}$''',
+    '''^<[a-zA-Z0-9_-]+>$''',
+    '''(?i)^(changeme|placeholder|password|example)$''',
+  ]
+  stopwords = ["changeme", "placeholder", "example"]
+
+[allowlist]
+description = "Глобальные исключения для документации, артефактов отчетов и шаблонов"
+paths = [
+  '''^\.env\.example$''',
+  '''^artifacts/''',
+  '''^report/''',
+  '''^semgrep/''',
+]
+regexes = [
+  '''\$\{[A-Z0-9_]+\}''',
+  '''<[a-zA-Z0-9_-]+>''',
+  '''(?i)changeme''',
+]

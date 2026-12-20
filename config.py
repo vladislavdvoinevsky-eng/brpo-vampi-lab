@@ -10,7 +10,8 @@ SQLALCHEMY_DATABASE_URI = 'sqlite:///' + os.path.join(vuln_app.app.root_path, 'd
 vuln_app.app.config['SQLALCHEMY_DATABASE_URI'] = SQLALCHEMY_DATABASE_URI
 vuln_app.app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-vuln_app.app.config['SECRET_KEY'] = 'random'
+# Remediated CWE-798 (module 5): read JWT signing secret from environment (.env outside Git)
+vuln_app.app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY') or os.urandom(32).hex()
 vuln_app.app.config['SERVICE_TOKEN'] = os.environ.get('BRPO_SERVICE_TOKEN', '')
 # start the db
 db = SQLAlchemy(vuln_app.app)
