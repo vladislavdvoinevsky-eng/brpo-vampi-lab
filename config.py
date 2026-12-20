@@ -11,7 +11,7 @@ vuln_app.app.config['SQLALCHEMY_DATABASE_URI'] = SQLALCHEMY_DATABASE_URI
 vuln_app.app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 vuln_app.app.config['SECRET_KEY'] = 'random'
-vuln_app.app.config['SERVICE_TOKEN'] = 'brpo_14334fa9391fd60d6cf8fd9bdcbb9723'
+vuln_app.app.config['SERVICE_TOKEN'] = os.environ.get('BRPO_SERVICE_TOKEN', '')
 # start the db
 db = SQLAlchemy(vuln_app.app)
 
