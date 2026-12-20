@@ -1,0 +1,46 @@
+rules:
+  - id: custom-sqlalchemy-tainted-text-sqli
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Обнаружена потенциальная SQL-инъекция (CWE-89): недоверенные данные
+      попадают в динамически сформированный SQL-запрос внутри sqlalchemy text()
+      и передаются в execute(). Используйте ORM (filter_by/where) или
+      параметризованный запрос text("... :param") с отдельным словарем параметров.
+    metadata:
+      cwe:
+        - "CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')"
+      owasp:
+        - "A05:2025 - Injection"
+      category: security
+      technology:
+        - python
+        - sqlalchemy
+        - flask
+      confidence: HIGH
+      impact: HIGH
+      likelihood: HIGH
+    pattern-sources:
+      - pattern-either:
+          - pattern: flask.request.$ATTR
+          - pattern: flask.request.$METHOD(...)
+          - pattern: request.$ATTR
+          - pattern: request.$METHOD(...)
+      - patterns:
+          - pattern: |
+              def $FUNC(..., $PARAM, ...):
+                ...
+          - focus-metavariable: $PARAM
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $SESS.execute(sqlalchemy.sql.text($SQL), ...)
+              - pattern: $SESS.execute(sqlalchemy.text($SQL), ...)
+              - pattern: $SESS.execute(text($SQL), ...)
+          - focus-metavariable: $SQL
+    pattern-sanitizers:
+      - pattern: int(...)
+      - pattern: float(...)
+      - pattern: bool(...)
+      - pattern: uuid.UUID(...)

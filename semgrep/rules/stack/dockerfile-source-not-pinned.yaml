@@ -1,0 +1,27 @@
+# Source: https://github.com/semgrep/semgrep-rules/blob/bcee624f7732fd29d7fea9a3256a4aa9d3a9bbe3/dockerfile/audit/dockerfile-source-not-pinned.yaml
+rules:
+- id: dockerfile-source-not-pinned
+  patterns:
+  - pattern-either:
+    - patterns:
+      - pattern: FROM $IMAGE:$VERSION@$HASH
+      - metavariable-regex:
+          metavariable: $HASH
+          regex: (?!sha256:)
+    - patterns:
+      - pattern: FROM $IMAGE
+      - pattern: FROM $IMAGE:$VERSION
+      - pattern-not-inside: FROM $IMAGE:$VERSION@$HASH
+  message: >- 
+    To ensure reproducible builds, pin Dockerfile `FROM` commands to a specific
+    hash. You can find the hash by running `docker pull $IMAGE` and then 
+    specify it with `$IMAGE:$VERSION@sha256:<hash goes here>`
+  languages:
+  - dockerfile
+  severity: INFO
+  metadata:
+    references:
+    - https://stackoverflow.com/a/33511811/4965
+    category: best-practice
+    technology:
+    - docker

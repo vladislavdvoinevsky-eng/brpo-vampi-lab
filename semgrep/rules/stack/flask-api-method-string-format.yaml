@@ -1,0 +1,37 @@
+# Source: https://github.com/semgrep/semgrep-rules/blob/bcee624f7732fd29d7fea9a3256a4aa9d3a9bbe3/python/flask/security/flask-api-method-string-format.yaml
+rules:
+- id: flask-api-method-string-format
+  patterns:
+  - pattern-either:
+    - pattern: |
+        def $METHOD(...,$ARG,...):
+          ...
+          $STRING = "...".format(...,$ARG,...)
+          ...
+          ... = requests.$REQMETHOD($STRING,...)
+    - pattern: |
+        def $METHOD(...,$ARG,...):
+          ...
+          ... = requests.$REQMETHOD("...".format(...,$ARG,...),...)
+  - pattern-inside: |
+      class $CLASS(...):
+        method_decorators = ...
+        ...
+  message: >-
+    Method $METHOD in API controller $CLASS provides user arg $ARG to requests method $REQMETHOD
+  severity: ERROR
+  languages:
+  - python
+  metadata:
+    cwe:
+    - 'CWE-134: Use of Externally-Controlled Format String'
+    category: security
+    technology:
+    - flask
+    references:
+    - https://cwe.mitre.org/data/definitions/134.html
+    subcategory:
+    - audit
+    likelihood: LOW
+    impact: MEDIUM
+    confidence: LOW
