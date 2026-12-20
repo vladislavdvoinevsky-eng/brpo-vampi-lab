@@ -1,0 +1,187 @@
+name: DevSecOps CI Pipeline (VAmPI)
+
+on:
+  push:
+    branches: ["main", "demo/**"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+env:
+  GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.22.1
+  SEMGREP_IMAGE: semgrep/semgrep:1.102.0
+  TRIVY_IMAGE: aquasec/trivy:0.58.2
+  TRIVY_DISABLE_TELEMETRY: "true"
+  SEMGREP_SEND_METRICS: "off"
+
+jobs:
+  # Stage 1 (pre-build): Secret detection - BLOCKS pipeline on findings
+  secret-scan:
+    name: "pre-build: Secret Scan (Gitleaks)"
+    runs-on: self-hosted
+    steps:
+      - name: Checkout repository with full Git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks on Git history (with .gitleaksignore policy)
+        run: |
+          export PATH="/opt/homebrew/bin:$PATH"
+          set +e
+          docker run --rm \
+            -v "${{ github.workspace }}:/repo" \
+            -w /repo \
+            "${{ env.GITLEAKS_IMAGE }}" \
+            git . \
+            --config .gitleaks.toml \
+            --no-banner \
+            --redact \
+            --report-format json \
+            --report-path gitleaks-ci.json
+          RC=$?
+          set -e
+          echo "Gitleaks exit code: $RC"
+          exit $RC
+
+      - name: Upload Gitleaks report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-report
+          path: gitleaks-ci.json
+          if-no-files-found: ignore
+
+  # Stage 1 (pre-build): SAST - non-blocking, report passes to quality-gate
+  sast-semgrep:
+    name: "pre-build: SAST (Semgrep)"
+    runs-on: self-hosted
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Semgrep local ruleset (no cloud, telemetry off)
+        run: |
+          export PATH="/opt/homebrew/bin:$PATH"
+          docker run --rm \
+            -v "${{ github.workspace }}:/src" \
+            -w /src \
+            "${{ env.SEMGREP_IMAGE }}" \
+            semgrep scan \
+            --metrics=off \
+            --no-rewrite-rule-ids \
+            --config semgrep/rules/language \
+            --config semgrep/rules/owasp \
+            --config semgrep/rules/stack \
+            --config semgrep/rules/custom \
+            --json --output semgrep-ci.json .
+
+          docker run --rm \
+            -v "${{ github.workspace }}:/src" \
+            -w /src \
+            "${{ env.SEMGREP_IMAGE }}" \
+            semgrep scan \
+            --metrics=off \
+            --no-rewrite-rule-ids \
+            --config semgrep/rules/language \
+            --config semgrep/rules/owasp \
+            --config semgrep/rules/stack \
+            --config semgrep/rules/custom \
+            --sarif --output semgrep-ci.sarif .
+
+      - name: Upload SAST reports (JSON and SARIF)
+        uses: actions/upload-artifact@v4
+        with:
+          name: sast-reports
+          path: |
+            semgrep-ci.json
+            semgrep-ci.sarif
+
+  # Stage 2 (build): Build application container image
+  build-image:
+    name: "build: Application Image"
+    runs-on: self-hosted
+    needs: [secret-scan, sast-semgrep]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build pinned CI Docker image
+        run: |
+          export PATH="/opt/homebrew/bin:$PATH"
+          IMAGE_TAG="brpo-vampi:ci-${GITHUB_SHA::8}"
+          docker build -t "$IMAGE_TAG" .
+          docker images --digests "$IMAGE_TAG"
+
+  # Stage 3 (post-build): Generate CycloneDX SBOM of built image - non-blocking
+  sbom-image:
+    name: "post-build: Image SBOM (Trivy)"
+    runs-on: self-hosted
+    needs: [build-image]
+    steps:
+      - name: Generate CycloneDX SBOM from built Docker image
+        run: |
+          export PATH="/opt/homebrew/bin:$PATH"
+          IMAGE_TAG="brpo-vampi:ci-${GITHUB_SHA::8}"
+          TAR_PATH="${{ github.workspace }}/vampi-ci-image.tar"
+          docker save "$IMAGE_TAG" -o "$TAR_PATH"
+          docker run --rm \
+            -e TRIVY_DISABLE_TELEMETRY=true \
+            -v "${{ github.workspace }}:/work" \
+            "${{ env.TRIVY_IMAGE }}" \
+            image --input /work/vampi-ci-image.tar \
+            --skip-files "**/auditwheel.cdx.json" \
+            --format cyclonedx \
+            --output /work/sbom-image-ci.cdx.json
+          rm -f "$TAR_PATH"
+          docker rmi "$IMAGE_TAG" || true
+
+      - name: Upload CycloneDX image SBOM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: image-sbom
+          path: sbom-image-ci.cdx.json
+
+  # Stage 4 (quality-gate): Enforce SAST security gate - BLOCKS on policy violation
+  quality-gate:
+    name: "quality-gate: SAST Control"
+    runs-on: self-hosted
+    needs: [sast-semgrep, sbom-image]
+    steps:
+      - name: Download SAST report artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: sast-reports
+          path: ./sast-reports
+
+      - name: Evaluate SAST Quality Gate rules
+        run: |
+          export PATH="/opt/homebrew/bin:$PATH"
+          python3 - <<'EOF'
+          import json, sys
+
+          report = json.load(open("sast-reports/semgrep-ci.json", encoding="utf-8"))
+          results = report.get("results", [])
+
+          custom_hits = [r for r in results if r.get("check_id") == "custom-sqlalchemy-tainted-text-sqli"]
+          error_hits = [r for r in results if r.get("extra", {}).get("severity") == "ERROR"]
+          warn_hits = [r for r in results if r.get("extra", {}).get("severity") == "WARNING"]
+          info_hits = [r for r in results if r.get("extra", {}).get("severity") == "INFO"]
+
+          print(f"SAST findings summary: total={len(results)} | ERROR={len(error_hits)} | WARNING={len(warn_hits)} | INFO={len(info_hits)}")
+          for r in results:
+              print(f"  - [{r['extra']['severity']}] {r['check_id']} at {r['path']}:{r['start']['line']}")
+
+          blocked = False
+          if custom_hits:
+              print("QUALITY GATE FAILED: custom rule 'custom-sqlalchemy-tainted-text-sqli' (vulnerability a) triggered!")
+              blocked = True
+          if error_hits:
+              print(f"QUALITY GATE FAILED: {len(error_hits)} unsuppressed ERROR finding(s) detected!")
+              blocked = True
+
+          if blocked:
+              sys.exit(1)
+
+          print("QUALITY GATE PASSED: 0 hits on custom SQLi rule and 0 unsuppressed ERROR findings.")
+          EOF
