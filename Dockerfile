@@ -15,5 +15,8 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 ENV vulnerable=1
 ENV tokentimetolive=60
 
+RUN adduser -D -H -s /sbin/nologin vampi && chown -R vampi:vampi /vampi
+USER vampi
+
 ENTRYPOINT ["python"]
 CMD ["app.py"]

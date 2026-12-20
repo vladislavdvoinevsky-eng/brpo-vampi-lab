@@ -181,26 +181,26 @@ def update_password(username):
     resp = token_validator(request.headers.get('Authorization'))
     if "error" in resp:
         return Response(error_message_helper(resp), 401, mimetype="application/json")
-    else:
-        if request_data.get('password'):
-            if vuln:  # Unauthorized update of password of another user
-                user = User.query.filter_by(username=username).first()
-                if user:
-                    user.password = request_data.get('password')
-                    db.session.commit()
-                else:
-                    return Response(error_message_helper("User Not Found"), 400, mimetype="application/json")
-            else:
-                user = User.query.filter_by(username=resp['sub']).first()
-                user.password = request_data.get('password')
-                db.session.commit()
-            responseObject = {
-                'status': 'success',
-                'Password': 'Updated.'
-            }
-            return Response(json.dumps(responseObject), 204, mimetype="application/json")
-        else:
-            return Response(error_message_helper("Malformed Data"), 400, mimetype="application/json")
+    # Remediated CWE-639 (BOLA / Broken Object Level Authorization):
+    # verify on the server that the authenticated JWT subject owns the target account
+    if resp['sub'] != username:
+        return Response(
+            error_message_helper("Forbidden: cannot modify another user's password."),
+            403,
+            mimetype="application/json",
+        )
+    if request_data and request_data.get('password'):
+        user = User.query.filter_by(username=resp['sub']).first()
+        if not user:
+            return Response(error_message_helper("User Not Found"), 404, mimetype="application/json")
+        user.password = request_data.get('password')
+        db.session.commit()
+        responseObject = {
+            'status': 'success',
+            'Password': 'Updated.'
+        }
+        return Response(json.dumps(responseObject), 204, mimetype="application/json")
+    return Response(error_message_helper("Malformed Data"), 400, mimetype="application/json")
 
 
 def delete_user(username):
