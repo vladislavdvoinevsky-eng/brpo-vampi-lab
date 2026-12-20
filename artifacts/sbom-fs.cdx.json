@@ -1,0 +1,188 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:6753ae9a-3ce9-4aea-aa76-da344177f6ef",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-20T13:27:14+00:00",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "group": "aquasecurity",
+          "name": "trivy",
+          "version": "0.58.2"
+        }
+      ]
+    },
+    "component": {
+      "bom-ref": "d0315f2c-df8d-40d7-93bc-26d64261d322",
+      "type": "application",
+      "name": "/work",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:SchemaVersion",
+          "value": "2"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "097fc3c9-3624-4d0d-a9cc-77318a0dde66",
+      "type": "application",
+      "name": "requirements.txt",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:Class",
+          "value": "lang-pkgs"
+        },
+        {
+          "name": "aquasecurity:trivy:Type",
+          "value": "pip"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/connexion@2.14.2",
+      "type": "library",
+      "name": "connexion",
+      "version": "2.14.2",
+      "purl": "pkg:pypi/connexion@2.14.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "pip"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/flask-sqlalchemy@3.0.3",
+      "type": "library",
+      "name": "flask-sqlalchemy",
+      "version": "3.0.3",
+      "purl": "pkg:pypi/flask-sqlalchemy@3.0.3",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "pip"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/flask@2.2.2",
+      "type": "library",
+      "name": "flask",
+      "version": "2.2.2",
+      "purl": "pkg:pypi/flask@2.2.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "pip"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/jsonschema@4.17.3",
+      "type": "library",
+      "name": "jsonschema",
+      "version": "4.17.3",
+      "purl": "pkg:pypi/jsonschema@4.17.3",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "pip"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/markupsafe@2.1.2",
+      "type": "library",
+      "name": "markupsafe",
+      "version": "2.1.2",
+      "purl": "pkg:pypi/markupsafe@2.1.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "pip"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/pyjwt@2.6.0",
+      "type": "library",
+      "name": "PyJWT",
+      "version": "2.6.0",
+      "purl": "pkg:pypi/pyjwt@2.6.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "pip"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/sqlalchemy@2.0.2",
+      "type": "library",
+      "name": "sqlalchemy",
+      "version": "2.0.2",
+      "purl": "pkg:pypi/sqlalchemy@2.0.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "pip"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "097fc3c9-3624-4d0d-a9cc-77318a0dde66",
+      "dependsOn": [
+        "pkg:pypi/connexion@2.14.2",
+        "pkg:pypi/flask-sqlalchemy@3.0.3",
+        "pkg:pypi/flask@2.2.2",
+        "pkg:pypi/jsonschema@4.17.3",
+        "pkg:pypi/markupsafe@2.1.2",
+        "pkg:pypi/pyjwt@2.6.0",
+        "pkg:pypi/sqlalchemy@2.0.2"
+      ]
+    },
+    {
+      "ref": "d0315f2c-df8d-40d7-93bc-26d64261d322",
+      "dependsOn": [
+        "097fc3c9-3624-4d0d-a9cc-77318a0dde66"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/connexion@2.14.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:pypi/flask-sqlalchemy@3.0.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:pypi/flask@2.2.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:pypi/jsonschema@4.17.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:pypi/markupsafe@2.1.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:pypi/pyjwt@2.6.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:pypi/sqlalchemy@2.0.2",
+      "dependsOn": []
+    }
+  ],
+  "vulnerabilities": []
+}
